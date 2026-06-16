@@ -1,0 +1,44 @@
+# =====================================================================
+# Projeto Integrador II-A - Agenda Telefonica
+# Sobe DOIS servicos: o banco PostgreSQL e a aplicacao Java.
+# Assim ninguem precisa instalar Postgres nem Java na maquina. :)
+# =====================================================================
+services:
+
+  # ----- Banco de dados PostgreSQL -----
+  banco:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: agenda          # cria o banco "agenda" automaticamente
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"                # opcional: permite acessar o banco pela maquina
+    volumes:
+      # Roda o dump na primeira inicializacao (cria a tabela e popula os dados).
+      - ./sql/agenda.sql:/docker-entrypoint-initdb.d/agenda.sql:ro
+      # Guarda os dados mesmo depois de desligar o container.
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      # So liberamos o app depois que o banco estiver realmente pronto.
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agenda"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ----- Aplicacao Java (menu do console) -----
+  app:
+    build: .
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      # Aqui o app fala com o servico "banco" (e nao com localhost).
+      DB_URL: jdbc:postgresql://banco:5432/agenda
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    stdin_open: true               # mantem o teclado aberto (menu interativo)
+    tty: true
+
+volumes:
+  dados_postgres:

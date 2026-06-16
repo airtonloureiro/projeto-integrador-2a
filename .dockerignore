@@ -1,0 +1,2 @@
+# Nao precisamos copiar as classes ja compiladas: o Docker compila do zero.
+bin/
